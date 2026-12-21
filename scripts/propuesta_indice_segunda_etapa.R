@@ -117,7 +117,7 @@
 # ==============================================================================
 
 
-library(httr)
+{library(httr)
 library(jsonlite)
 library(tidyverse)
 library(stringr)
@@ -127,6 +127,7 @@ library(here)
 library(googlesheets4)
 library(openxlsx)
 library(janitor)
+library(readxl)}
 
 
 # ==============================================================================
@@ -153,8 +154,8 @@ dir.create(
 # Identificador del archivo de Google Drive.
 # Se utiliza el ID y no el enlace HTML completo.
 
-id_archivo_drive <- "1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh" #es la base que me paso r 
-
+#id_archivo_drive <- "1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh" #es la base que me paso r 
+#https://docs.google.com/spreadsheets/d/1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh/edit?usp=drive_link&ouid=118184938313502858180&rtpof=true&sd=true
 archivo_base <- file.path(
   "data",
   "CUD vigentes residentes en CABA anonimizada 1-10-2025.xlsx"
@@ -165,88 +166,30 @@ archivo_base <- file.path(
 # Si el archivo ya existe y no se desea descargar nuevamente,
 # comentar este bloque.
 
-drive_download(
-  file = as_id(id_archivo_drive),
-  path = archivo_base,
-  overwrite = TRUE
-)
+#drive_download(
+#  file = as_id(id_archivo_drive),
+#  path = archivo_base,
+#  overwrite = TRUE
+#)
 
 # Leer la base.
 #
 # show_col_types = FALSE evita imprimir todos los tipos de columna.
 # guess_max elevado mejora la inferencia cuando la base es grande.
 
-base <- read_delim(
-  file = archivo_base,
-  delim = NULL,
-  guess_max = 100000,
-  show_col_types = FALSE,
-  trim_ws = TRUE
-)
+base <- read.xlsx(archivo_base)
 
 # Normalizar nombres de variables.
 
-base <- base |>
+base <-
+  base |>
   clean_names()
 
 # Crear identificador interno de analisis.
 
 base <- base |>
   mutate(
-    id_analisis = row_number()
-  )
-
-
-# ==============================================================================
-# 6. CONTROL INICIAL DE LA BASE
-# ==============================================================================
-
-cat("\n")
-cat("============================================================\n")
-cat("DIMENSIONES DE LA BASE\n")
-cat("============================================================\n")
-
-print(dim(base))
-
-cat("\n")
-cat("Cantidad de registros:", nrow(base), "\n")
-cat("Cantidad de variables:", ncol(base), "\n")
-
-cat("\n")
-cat("Primeros nombres de variables:\n")
-
-print(
-  names(base)[seq_len(min(50, ncol(base)))]
-)
-
-# Comprobar variables necesarias.
-
-variables_esperadas <- c(
-  "ley_de_acompanante",
-  "vivienda_particular_o_colectiva",
-  "tipo_de_deficiencia_simple_multiple",
-  "tipo_de_deficiencia",
-  "equipamiento_1"
-)
-
-variables_presentes <- intersect(
-  variables_esperadas,
-  names(base)
-)
-
-variables_ausentes <- setdiff(
-  variables_esperadas,
-  names(base)
-)
-
-cat("\n")
-cat("Variables administrativas encontradas:\n")
-print(variables_presentes)
-
-cat("\n")
-cat("Variables administrativas no encontradas:\n")
-print(variables_ausentes)
-
+    id_analisis = row_number())
 
 # ==============================================================================
 # 7. FUNCIONES AUXILIARES
@@ -701,7 +644,194 @@ diccionario_complementario <- tribble(
 # - F72.1 utilice F72;
 # - G40.2 tenga prioridad sobre G40.
 
-clasificar_jerarquico <- function(
+clasificar_jerarquico <- function# ==============================================================================
+# BECA: DISCAPACIDAD INTELECTUAL Y ALTAS NECESIDADES DE APOYO
+# CIUDAD AUTONOMA DE BUENOS AIRES
+# ==============================================================================
+#
+# SCRIPT:
+# Identificacion del universo con indicios de discapacidad intelectual
+# y priorizacion de casos para la segunda etapa de revision documental.
+#
+# AUTOR:
+# Marcos Andres May
+#
+# VERSION:
+# Septiembre de 2026
+#
+# ==============================================================================
+# 1. OBJETIVO GENERAL
+# ==============================================================================
+#
+# La poblacion objetivo de la investigacion esta constituida por:
+#
+#   PERSONAS CON DISCAPACIDAD INTELECTUAL
+#           +
+#   POSIBLES ALTAS NECESIDADES DE APOYO
+#
+# Estas dos condiciones no deben confundirse.
+#
+# El procedimiento se organiza en dos etapas sucesivas:
+#
+# ETAPA A:
+# Identificar registros con evidencia directa o indicios consistentes de
+# discapacidad intelectual.
+#
+# ETAPA B:
+# Dentro del universo anterior, identificar y ordenar registros con posibles
+# altas necesidades de apoyo.
+#
+# El indice resultante NO:
+#
+# - diagnostica discapacidad intelectual;
+# - determina de manera definitiva altas necesidades de apoyo;
+# - reemplaza una evaluacion clinica o funcional;
+# - mide prevalencia poblacional;
+# - establece elegibilidad para prestaciones;
+# - debe utilizarse para excluir derechos o beneficios.
+#
+# El indice SI:
+#
+# - organiza la seleccion de casos para la segunda etapa de la beca;
+# - permite construir estratos de prioridad para revision documental;
+# - combina informacion diagnostica, funcional y administrativa;
+# - permite contrastar la base tabular con certificados o legajos;
+# - ayuda a identificar perfiles que requieren validacion documental.
+#
+# ==============================================================================
+# 2. PRINCIPIOS METODOLOGICOS
+# ==============================================================================
+#
+# 2.1. PUERTA DE ENTRADA
+#
+# La discapacidad intelectual constituye la puerta de entrada al universo
+# principal. Una persona con alta dependencia motora, sensorial o respiratoria,
+# pero sin indicios de discapacidad intelectual, no integra automaticamente
+# la poblacion objetivo principal de esta investigacion.
+#
+# 2.2. PRIORIZACION POSTERIOR
+#
+# Los indicadores de dependencia, asistencia humana, supervision, movilidad,
+# alimentacion, comunicacion, dispositivos y complejidad multidominio se aplican
+# despues de identificar indicios de discapacidad intelectual.
+#
+# 2.3. NIVELES DE INFERENCIA
+#
+# El script diferencia:
+#
+# a) Evidencia directa de discapacidad intelectual:
+#    diagnosticos F70-F79, tipo de deficiencia intelectual y codigos
+#    especificamente asociados con discapacidad intelectual grave.
+#
+# b) Evidencia asociada:
+#    sindromes geneticos frecuentemente asociados con discapacidad intelectual,
+#    que requieren corroboracion mediante otras variables o documentos.
+#
+# c) Aproximaciones funcionales:
+#    diagnosticos o registros relacionados con autocuidado, movilidad,
+#    alimentacion, comunicacion, supervision o apoyo vital.
+#
+# d) Proxies administrativos (revisar esto):
+#    ley de acompanante, vivienda colectiva, equipamiento, deficiencia multiple
+#    y otros campos administrativos que pueden aproximar necesidades de apoyo.
+#
+# e) Validacion documental:
+#    revision de certificados o legajos para observar intensidad, frecuencia,
+#    permanencia y dominios concretos de los apoyos requeridos.
+#
+# 2.4. UNIDAD DE ANALISIS
+#
+# La unidad de analisis utilizada por este script es la persona o registro
+# individual de la base.
+#
+#  (ver esto para ver ids, legajos)
+# La variable "id_analisis" se genera con row_number(). Si la base contiene
+# un identificador anonimizado estable de persona, conviene reemplazar
+# "id_analisis" por ese identificador.
+#
+# 2.5. CARACTER EXPLORATORIO
+#
+# Los pesos y puntos de corte son operativos, exploratorios y perfectibles.
+# Deben revisarse mediante:
+#
+# - analisis de distribucion;
+# - revision de casos reales;
+# - consulta con especialistas;
+# - contraste con evidencia documental;
+# - analisis de falsos positivos y falsos negativos.
+#
+# ==============================================================================
+
+
+{library(httr)
+library(jsonlite)
+library(tidyverse)
+library(stringr)
+library(tictoc)
+library(googledrive)
+library(here)
+library(googlesheets4)
+library(openxlsx)
+library(janitor)
+library(readxl)}
+
+
+# ==============================================================================
+# 4. CARPETAS DE TRABAJO
+# ==============================================================================
+
+dir.create(
+  path = "data",
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+dir.create(
+  path = "resultados",
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+
+# ==============================================================================
+# 5. DESCARGA Y LECTURA DE LA BASE
+# ==============================================================================
+
+# Identificador del archivo de Google Drive.
+# Se utiliza el ID y no el enlace HTML completo.
+
+#id_archivo_drive <- "1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh" #es la base que me paso r 
+#https://docs.google.com/spreadsheets/d/1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh/edit?usp=drive_link&ouid=118184938313502858180&rtpof=true&sd=true
+archivo_base <- file.path(
+  "data",
+  "CUD vigentes residentes en CABA anonimizada 1-10-2025.xlsx"
+)
+
+# Descargar el archivo.
+#
+# Si el archivo ya existe y no se desea descargar nuevamente,
+# comentar este bloque.
+
+#drive_download(
+#  file = as_id(id_archivo_drive),
+#  path = archivo_base,
+#  overwrite = TRUE
+#)
+
+# Leer la base.
+#
+# show_col_types = FALSE evita imprimir todos los tipos de columna.
+# guess_max elevado mejora la inferencia cuando la base es grande.
+
+base <- read.xlsx(archivo_base)
+
+# Normalizar nombres de variables.
+
+base <-
+  base |>
+  clean_names()
+
+# Crear identificador interno de analisis.(
     datos,
     diccionario,
     columna_codigo = "cie10",
@@ -1181,6 +1311,7 @@ indicadores_apoyo_cie <- apoyos_por_dominio |>
 # Estos codigos tienen mayor cercania conceptual con altas necesidades de
 # apoyo que un diagnostico medico aislado.
 
+
 apoyo_humano_directo <- cie_long_apoyos |>
   group_by(
     id_analisis
@@ -1435,7 +1566,194 @@ priorizacion <- base |>
         ind_movilidad,
         ind_autocuidado
       ),
-      ~ replace_na(.x, 0)
+      ~ replace_na(.x, 0)# ==============================================================================
+# BECA: DISCAPACIDAD INTELECTUAL Y ALTAS NECESIDADES DE APOYO
+# CIUDAD AUTONOMA DE BUENOS AIRES
+# ==============================================================================
+#
+# SCRIPT:
+# Identificacion del universo con indicios de discapacidad intelectual
+# y priorizacion de casos para la segunda etapa de revision documental.
+#
+# AUTOR:
+# Marcos Andres May
+#
+# VERSION:
+# Septiembre de 2026
+#
+# ==============================================================================
+# 1. OBJETIVO GENERAL
+# ==============================================================================
+#
+# La poblacion objetivo de la investigacion esta constituida por:
+#
+#   PERSONAS CON DISCAPACIDAD INTELECTUAL
+#           +
+#   POSIBLES ALTAS NECESIDADES DE APOYO
+#
+# Estas dos condiciones no deben confundirse.
+#
+# El procedimiento se organiza en dos etapas sucesivas:
+#
+# ETAPA A:
+# Identificar registros con evidencia directa o indicios consistentes de
+# discapacidad intelectual.
+#
+# ETAPA B:
+# Dentro del universo anterior, identificar y ordenar registros con posibles
+# altas necesidades de apoyo.
+#
+# El indice resultante NO:
+#
+# - diagnostica discapacidad intelectual;
+# - determina de manera definitiva altas necesidades de apoyo;
+# - reemplaza una evaluacion clinica o funcional;
+# - mide prevalencia poblacional;
+# - establece elegibilidad para prestaciones;
+# - debe utilizarse para excluir derechos o beneficios.
+#
+# El indice SI:
+#
+# - organiza la seleccion de casos para la segunda etapa de la beca;
+# - permite construir estratos de prioridad para revision documental;
+# - combina informacion diagnostica, funcional y administrativa;
+# - permite contrastar la base tabular con certificados o legajos;
+# - ayuda a identificar perfiles que requieren validacion documental.
+#
+# ==============================================================================
+# 2. PRINCIPIOS METODOLOGICOS
+# ==============================================================================
+#
+# 2.1. PUERTA DE ENTRADA
+#
+# La discapacidad intelectual constituye la puerta de entrada al universo
+# principal. Una persona con alta dependencia motora, sensorial o respiratoria,
+# pero sin indicios de discapacidad intelectual, no integra automaticamente
+# la poblacion objetivo principal de esta investigacion.
+#
+# 2.2. PRIORIZACION POSTERIOR
+#
+# Los indicadores de dependencia, asistencia humana, supervision, movilidad,
+# alimentacion, comunicacion, dispositivos y complejidad multidominio se aplican
+# despues de identificar indicios de discapacidad intelectual.
+#
+# 2.3. NIVELES DE INFERENCIA
+#
+# El script diferencia:
+#
+# a) Evidencia directa de discapacidad intelectual:
+#    diagnosticos F70-F79, tipo de deficiencia intelectual y codigos
+#    especificamente asociados con discapacidad intelectual grave.
+#
+# b) Evidencia asociada:
+#    sindromes geneticos frecuentemente asociados con discapacidad intelectual,
+#    que requieren corroboracion mediante otras variables o documentos.
+#
+# c) Aproximaciones funcionales:
+#    diagnosticos o registros relacionados con autocuidado, movilidad,
+#    alimentacion, comunicacion, supervision o apoyo vital.
+#
+# d) Proxies administrativos (revisar esto):
+#    ley de acompanante, vivienda colectiva, equipamiento, deficiencia multiple
+#    y otros campos administrativos que pueden aproximar necesidades de apoyo.
+#
+# e) Validacion documental:
+#    revision de certificados o legajos para observar intensidad, frecuencia,
+#    permanencia y dominios concretos de los apoyos requeridos.
+#
+# 2.4. UNIDAD DE ANALISIS
+#
+# La unidad de analisis utilizada por este script es la persona o registro
+# individual de la base.
+#
+#  (ver esto para ver ids, legajos)
+# La variable "id_analisis" se genera con row_number(). Si la base contiene
+# un identificador anonimizado estable de persona, conviene reemplazar
+# "id_analisis" por ese identificador.
+#
+# 2.5. CARACTER EXPLORATORIO
+#
+# Los pesos y puntos de corte son operativos, exploratorios y perfectibles.
+# Deben revisarse mediante:
+#
+# - analisis de distribucion;
+# - revision de casos reales;
+# - consulta con especialistas;
+# - contraste con evidencia documental;
+# - analisis de falsos positivos y falsos negativos.
+#
+# ==============================================================================
+
+
+{library(httr)
+library(jsonlite)
+library(tidyverse)
+library(stringr)
+library(tictoc)
+library(googledrive)
+library(here)
+library(googlesheets4)
+library(openxlsx)
+library(janitor)
+library(readxl)}
+
+
+# ==============================================================================
+# 4. CARPETAS DE TRABAJO
+# ==============================================================================
+
+dir.create(
+  path = "data",
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+dir.create(
+  path = "resultados",
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+
+# ==============================================================================
+# 5. DESCARGA Y LECTURA DE LA BASE
+# ==============================================================================
+
+# Identificador del archivo de Google Drive.
+# Se utiliza el ID y no el enlace HTML completo.
+
+#id_archivo_drive <- "1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh" #es la base que me paso r 
+#https://docs.google.com/spreadsheets/d/1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh/edit?usp=drive_link&ouid=118184938313502858180&rtpof=true&sd=true
+archivo_base <- file.path(
+  "data",
+  "CUD vigentes residentes en CABA anonimizada 1-10-2025.xlsx"
+)
+
+# Descargar el archivo.
+#
+# Si el archivo ya existe y no se desea descargar nuevamente,
+# comentar este bloque.
+
+#drive_download(
+#  file = as_id(id_archivo_drive),
+#  path = archivo_base,
+#  overwrite = TRUE
+#)
+
+# Leer la base.
+#
+# show_col_types = FALSE evita imprimir todos los tipos de columna.
+# guess_max elevado mejora la inferencia cuando la base es grande.
+
+base <- read.xlsx(archivo_base)
+
+# Normalizar nombres de variables.
+
+base <-
+  base |>
+  clean_names()
+
+# Crear identificador interno de analisis.
     ),
 
     tiene_apoyo_muy_fuerte_cie = replace_na(
@@ -1479,7 +1797,194 @@ priorizacion <- base |>
       puntaje_administrativo,
 
     # Variable que resume existencia de indicios importantes de apoyo.
+# ==============================================================================
+# BECA: DISCAPACIDAD INTELECTUAL Y ALTAS NECESIDADES DE APOYO
+# CIUDAD AUTONOMA DE BUENOS AIRES
+# ==============================================================================
+#
+# SCRIPT:
+# Identificacion del universo con indicios de discapacidad intelectual
+# y priorizacion de casos para la segunda etapa de revision documental.
+#
+# AUTOR:
+# Marcos Andres May
+#
+# VERSION:
+# Septiembre de 2026
+#
+# ==============================================================================
+# 1. OBJETIVO GENERAL
+# ==============================================================================
+#
+# La poblacion objetivo de la investigacion esta constituida por:
+#
+#   PERSONAS CON DISCAPACIDAD INTELECTUAL
+#           +
+#   POSIBLES ALTAS NECESIDADES DE APOYO
+#
+# Estas dos condiciones no deben confundirse.
+#
+# El procedimiento se organiza en dos etapas sucesivas:
+#
+# ETAPA A:
+# Identificar registros con evidencia directa o indicios consistentes de
+# discapacidad intelectual.
+#
+# ETAPA B:
+# Dentro del universo anterior, identificar y ordenar registros con posibles
+# altas necesidades de apoyo.
+#
+# El indice resultante NO:
+#
+# - diagnostica discapacidad intelectual;
+# - determina de manera definitiva altas necesidades de apoyo;
+# - reemplaza una evaluacion clinica o funcional;
+# - mide prevalencia poblacional;
+# - establece elegibilidad para prestaciones;
+# - debe utilizarse para excluir derechos o beneficios.
+#
+# El indice SI:
+#
+# - organiza la seleccion de casos para la segunda etapa de la beca;
+# - permite construir estratos de prioridad para revision documental;
+# - combina informacion diagnostica, funcional y administrativa;
+# - permite contrastar la base tabular con certificados o legajos;
+# - ayuda a identificar perfiles que requieren validacion documental.
+#
+# ==============================================================================
+# 2. PRINCIPIOS METODOLOGICOS
+# ==============================================================================
+#
+# 2.1. PUERTA DE ENTRADA
+#
+# La discapacidad intelectual constituye la puerta de entrada al universo
+# principal. Una persona con alta dependencia motora, sensorial o respiratoria,
+# pero sin indicios de discapacidad intelectual, no integra automaticamente
+# la poblacion objetivo principal de esta investigacion.
+#
+# 2.2. PRIORIZACION POSTERIOR
+#
+# Los indicadores de dependencia, asistencia humana, supervision, movilidad,
+# alimentacion, comunicacion, dispositivos y complejidad multidominio se aplican
+# despues de identificar indicios de discapacidad intelectual.
+#
+# 2.3. NIVELES DE INFERENCIA
+#
+# El script diferencia:
+#
+# a) Evidencia directa de discapacidad intelectual:
+#    diagnosticos F70-F79, tipo de deficiencia intelectual y codigos
+#    especificamente asociados con discapacidad intelectual grave.
+#
+# b) Evidencia asociada:
+#    sindromes geneticos frecuentemente asociados con discapacidad intelectual,
+#    que requieren corroboracion mediante otras variables o documentos.
+#
+# c) Aproximaciones funcionales:
+#    diagnosticos o registros relacionados con autocuidado, movilidad,
+#    alimentacion, comunicacion, supervision o apoyo vital.
+#
+# d) Proxies administrativos (revisar esto):
+#    ley de acompanante, vivienda colectiva, equipamiento, deficiencia multiple
+#    y otros campos administrativos que pueden aproximar necesidades de apoyo.
+#
+# e) Validacion documental:
+#    revision de certificados o legajos para observar intensidad, frecuencia,
+#    permanencia y dominios concretos de los apoyos requeridos.
+#
+# 2.4. UNIDAD DE ANALISIS
+#
+# La unidad de analisis utilizada por este script es la persona o registro
+# individual de la base.
+#
+#  (ver esto para ver ids, legajos)
+# La variable "id_analisis" se genera con row_number(). Si la base contiene
+# un identificador anonimizado estable de persona, conviene reemplazar
+# "id_analisis" por ese identificador.
+#
+# 2.5. CARACTER EXPLORATORIO
+#
+# Los pesos y puntos de corte son operativos, exploratorios y perfectibles.
+# Deben revisarse mediante:
+#
+# - analisis de distribucion;
+# - revision de casos reales;
+# - consulta con especialistas;
+# - contraste con evidencia documental;
+# - analisis de falsos positivos y falsos negativos.
+#
+# ==============================================================================
 
+
+{library(httr)
+library(jsonlite)
+library(tidyverse)
+library(stringr)
+library(tictoc)
+library(googledrive)
+library(here)
+library(googlesheets4)
+library(openxlsx)
+library(janitor)
+library(readxl)}
+
+
+# ==============================================================================
+# 4. CARPETAS DE TRABAJO
+# ==============================================================================
+
+dir.create(
+  path = "data",
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+dir.create(
+  path = "resultados",
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+
+# ==============================================================================
+# 5. DESCARGA Y LECTURA DE LA BASE
+# ==============================================================================
+
+# Identificador del archivo de Google Drive.
+# Se utiliza el ID y no el enlace HTML completo.
+
+#id_archivo_drive <- "1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh" #es la base que me paso r 
+#https://docs.google.com/spreadsheets/d/1sAfzu82spdX3bNjg7vS0wRQrnoIIuAOh/edit?usp=drive_link&ouid=118184938313502858180&rtpof=true&sd=true
+archivo_base <- file.path(
+  "data",
+  "CUD vigentes residentes en CABA anonimizada 1-10-2025.xlsx"
+)
+
+# Descargar el archivo.
+#
+# Si el archivo ya existe y no se desea descargar nuevamente,
+# comentar este bloque.
+
+#drive_download(
+#  file = as_id(id_archivo_drive),
+#  path = archivo_base,
+#  overwrite = TRUE
+#)
+
+# Leer la base.
+#
+# show_col_types = FALSE evita imprimir todos los tipos de columna.
+# guess_max elevado mejora la inferencia cuando la base es grande.
+
+base <- read.xlsx(archivo_base)
+
+# Normalizar nombres de variables.
+
+base <-
+  base |>
+  clean_names()
+
+# Crear identificador interno de analisis.
     indicio_alto_apoyo =
       ind_apoyo_humano_directo == 1 |
       peso_maximo_apoyo_cie >= 4 |
@@ -2573,3 +3078,15 @@ cat(
 #     anonimización, acceso restringido y justificacion institucional.
 #
 # ==============================================================================
+
+
+
+#1. Nueva distribución de puntajes
+#Dimensión	Puntaje máximo	Peso
+#Diagnóstica y funcional (CIE-10)	6	60 %
+#Complejidad multidominio	2	20 %
+#Indicadores administrativos	2	20 %
+#Total	10	100 %
+
+
+#buscar bibliografia
