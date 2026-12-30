@@ -1,0 +1,73 @@
+---
+title: "Untitled"
+format: html
+---
+
+# Estimación de la población con discapacidad intelectual y altas necesidades de apoyo a partir de registros CUD
+
+## Fuentes de información
+
+Se prevé trabajar con dos fuentes complementarias: la base completa de Certificados Únicos de Discapacidad (CUD) vigentes en CABA y un conjunto de legajos CUD en proceso de digitalización.
+
+| Característica | Base CUD completa | Legajos digitalizados |
+|---|---|---|
+| Tamaño aproximado | 150.000 registros | 4.500 registros |
+| Cobertura | CUD vigentes en CABA | Subconjunto de legajos existentes |
+| Diagnósticos CIE-10 | Sí | Recuperables mediante join |
+| Funciones corporales CIF | No | Sí |
+| Actividades y participación CIF | No | Sí |
+| Factores ambientales CIF | No | Sí |
+| Información administrativa | Sí | Sí, parcialmente |
+| Período | Certificados emitidos en distintos años | Mayormente 2023 |
+| Selección | Universo administrativo | Digitalización progresiva, posiblemente por antigüedad |
+
+La base completa permitiría identificar el universo de personas con CUD y diagnósticos de discapacidad intelectual mediante códigos CIE-10. Los legajos digitalizados aportarían información funcional más detallada para aproximar situaciones de altas necesidades de apoyo.
+
+## Representatividad de los legajos digitalizados
+
+Los aproximadamente 4.500 legajos disponibles no constituyen necesariamente una muestra probabilística. Su incorporación responde a un proceso administrativo de digitalización cuyo criterio de selección todavía debe confirmarse. Una hipótesis inicial es que se esté siguiendo un orden de antigüedad.
+
+Será necesario comparar la composición de los legajos digitalizados con la base completa, considerando año de emisión, edad, sexo, diagnósticos CIE-10, tipo de deficiencia y otras variables compartidas.
+
+Esta comparación permitirá identificar posibles sesgos de selección, evaluar la cobertura de distintos subgrupos y determinar si resulta metodológicamente defendible expandir los resultados al conjunto de CUD vigentes.
+
+## Posibles estrategias de estimación
+
+Se consideran distintas alternativas para aprovechar la información funcional disponible en los legajos y estimar su distribución en el universo administrativo.
+
+| Estrategia | Procedimiento | Limitación principal |
+|---|---|---|
+| **Postestratificación** | Estimar proporciones con altas necesidades de apoyo por grupos y expandirlas utilizando los totales conocidos de la base CUD. | Requiere comparabilidad entre digitalizados y no digitalizados dentro de cada grupo. |
+| **Ponderación por propensión** | Estimar la probabilidad de digitalización según características observables y construir ponderadores inversos. | No corrige sesgos asociados a características no observadas. |
+| **Modelo predictivo** | Utilizar los legajos para modelar las necesidades de apoyo a partir de variables disponibles en toda la base CUD. | Depende de la calidad del indicador y de la capacidad de generalización del modelo. |
+| **Muestra probabilística complementaria** | Seleccionar aleatoriamente legajos pendientes de digitalización, eventualmente mediante un diseño estratificado. | Requiere coordinación institucional para incorporar criterios de selección al proceso. |
+
+Estas estrategias no son necesariamente excluyentes. La postestratificación podría constituir una primera aproximación, mientras que la ponderación por propensión y los modelos predictivos permitirían explorar alternativas de ajuste y estimación.
+
+La posibilidad de incorporar una muestra probabilística complementaria sería especialmente valiosa para fortalecer la representatividad y validar los resultados.
+
+## Estrategia de trabajo
+
+Inicialmente se propone integrar ambas fuentes mediante identificadores únicos y delimitar el universo de personas con discapacidad intelectual a partir de los diagnósticos CIE-10.
+
+Sobre los legajos digitalizados se construirían indicadores funcionales de posibles altas necesidades de apoyo, considerando limitaciones en actividades de la vida diaria, comunicación, autonomía y participación, junto con información ambiental y administrativa.
+
+Posteriormente se evaluaría la representatividad de los legajos respecto del universo CUD, para determinar la viabilidad de aplicar procedimientos de expansión, ponderación o modelización.
+
+Las estimaciones se contrastarían mediante análisis de sensibilidad, considerando distintas definiciones operativas de altas necesidades de apoyo y diferentes supuestos sobre la selección de los legajos.
+
+## Alcances y limitaciones
+
+El procedimiento permitiría combinar una **identificación diagnóstica basada en el universo administrativo** con una **aproximación funcional construida a partir de los legajos digitalizados**.
+
+El principal desafío metodológico consiste en determinar hasta qué punto la información funcional observada en los legajos puede extrapolarse a los registros sin digitalizar.
+
+Las estimaciones resultantes corresponderían a la población con CUD vigente en CABA y no necesariamente a la totalidad de personas con discapacidad intelectual y altas necesidades de apoyo residentes en la ciudad.
+
+## Cuestiones pendientes
+
+- Confirmar el criterio y orden de digitalización de los legajos.
+- Evaluar la cobertura y representatividad del subconjunto digitalizado.
+- Definir los indicadores CIF de altas necesidades de apoyo.
+- Determinar la estrategia de expansión o ponderación más adecuada.
+- Explorar la posibilidad de incorporar una muestra probabilística complementaria.
